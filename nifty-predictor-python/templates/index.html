@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Advanced Nifty & Bank Nifty Real-Time Market Prediction with ML">
+    <title>Nifty Predictor Pro | AI-Powered Trading Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="/static/js/lightweight-charts.standalone.production.js?v=debug1"></script>
+    <script src="/static/js/socket.io.min.js?v=debug1"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        @keyframes pulse {
+            0%   { opacity: 1; transform: scale(1); }
+            50%  { opacity: 0.4; transform: scale(1.3); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo-section">
+                <div class="logo-icon">⚡</div>
+                <span class="logo-text">NIFTY<span class="highlight">PRO</span></span>
+                <span class="version-badge">Python ML v2.0</span>
+            </div>
+
+            <div class="market-ticker">
+                <div class="ticker-item">
+                    <span class="ticker-label">NIFTY</span>
+                    <span class="ticker-value" id="niftyPrice">Loading...</span>
+                    <span class="ticker-change" id="niftyChange">--</span>
+                </div>
+                <div class="ticker-divisor"></div>
+                <div class="ticker-item">
+                    <span class="ticker-label">BANKNIFTY</span>
+                    <span class="ticker-value" id="bankniftyPrice">Loading...</span>
+                    <span class="ticker-change" id="bankniftyChange">--</span>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <div class="status-indicator" id="marketStatus">
+                    <span class="dot"></span>
+                    <span class="text">Connecting...</span>
+                </div>
+                <div class="data-source-badge" id="dataSource">ML LIVE</div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard-grid">
+            <!-- LEFT PANEL -->
+            <aside class="left-panel">
+                <!-- AI Prediction Box -->
+                <div class="panel-card prediction-box">
+                    <div class="panel-head">
+                        <h3>🤖 AI PREDICTION</h3>
+                        <span class="live-badge">ML LIVE</span>
+                    </div>
+                    <div class="gauge-wrapper">
+                        <div class="prediction-gauge">
+                            <div class="gauge-value-display" id="gaugeValue">--%</div>
+                            <div class="gauge-label-display" id="gaugeLabel">ANALYZING</div>
+                        </div>
+                    </div>
+                    <div class="signal-row">
+                        <div class="signal-box call" id="ceSignalBox">
+                            <span class="sig-label">CALL (CE)</span>
+                            <span class="sig-value" id="ceProb">--%</span>
+                        </div>
+                        <div class="signal-box put" id="peSignalBox">
+                            <span class="sig-label">PUT (PE)</span>
+                            <span class="sig-value" id="peProb">--%</span>
+                        </div>
+                    </div>
+                    <div class="ml-info" id="mlInfo">
+                        <div class="ml-row">
+                            <span>Model Agreement:</span>
+                            <span id="modelAgreement">--</span>
+                        </div>
+                        <div class="ml-row">
+                            <span>Confidence:</span>
+                            <span id="confidence">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trade Recommendations -->
+                <div class="panel-card trade-suggestions-box" id="tradeSuggestionsPanel">
+                    <div class="trade-signal neutral">
+                        <h4>WAITING FOR SIGNAL...</h4>
+                        <div class="trade-details">
+                            <p style="color: var(--text-secondary); text-align: center;">
+                                Analyzing market data...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key Levels -->
+                <div class="panel-card key-levels">
+                    <div class="panel-head">
+                        <h3>📍 KEY LEVELS</h3>
+                    </div>
+                    <div class="level-group">
+                        <label class="res">Resistance</label>
+                        <div id="resistanceLevels" class="level-list">--</div>
+                    </div>
+                    <div class="current-level-wrapper">
+                        <div class="cmp-label">LTP</div>
+                        <div id="currentPrice" class="cmp-main">--</div>
+                    </div>
+                    <div class="level-group">
+                        <label class="sup">Support</label>
+                        <div id="supportLevels" class="level-list">--</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- CENTER PANEL: Stock Picks & Analysis -->
+            <section class="center-panel">
+                <!-- Chart Tools -->
+                <div class="chart-toolbar">
+                    <div class="symbol-selector">
+                        <button class="sym-btn active" onclick="selectIndex('nifty')">NIFTY</button>
+                        <button class="sym-btn" onclick="selectIndex('banknifty')">BANKNIFTY</button>
+                    </div>
+                    <div class="tf-selector">
+                        <button class="tf-btn active" onclick="changeTimeframe('5m')">5m</button>
+                        <button class="tf-btn" onclick="changeTimeframe('15m')">15m</button>
+                        <button class="tf-btn" onclick="changeTimeframe('1h')">1h</button>
+                        <button class="tf-btn" onclick="changeTimeframe('1d')">1d</button>
+                    </div>
+                    <div class="chart-type-selector">
+                        <button class="chart-btn active" onclick="setChartType('candle')">🕯️ Candle</button>
+                        <button class="chart-btn" onclick="setChartType('line')">📈 Line</button>
+                    </div>
+                    <div class="refresh-controls">
+                        <button class="refresh-btn" onclick="refreshStockPicks()">🔄 Refresh Picks</button>
+                        <span class="last-update" id="lastUpdate">Updated: --</span>
+                    </div>
+                </div>
+
+                <!-- Main Chart -->
+                <div class="main-chart-area" style="position: relative; height: 380px; width: 100%; margin-bottom: 1.25rem;">
+                    <div id="tvChartContainer" style="width: 100%; height: 100%;"></div>
+                </div>
+
+                <!-- ================= NIFTY RECENT TRADES ================= -->
+                <div class="panel-card recent-trades-card" style="margin-bottom: 1.25rem;">
+                    <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <h3>NIFTY 50 - RECENT TRADES &amp; SUCCESS RATE</h3>
+                            <span class="live-badge" style="background: rgba(16, 185, 129, 0.2); color: var(--up-color); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">LIVE v2 (1 LOT = 65 QTY)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Window:</label>
+                            <select id="niftyTradesHours" onchange="loadNiftyTrades()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 0.82rem; cursor: pointer;">
+                                <option value="2">Last 2 Hours</option>
+                                <option value="4" selected>Last 4 Hours</option>
+                                <option value="6">Today (Full Session)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Nifty Summary Stats Bar -->
+                    <div class="trades-summary-bar" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 12px; background: rgba(0,0,0,0.25); border-radius: 8px; margin: 10px 0;">
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">WIN RATE</div>
+                            <div id="niftyWinRate" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">--%</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">TRADES (W+L)</div>
+                            <div id="niftyTotalTrades" style="font-size: 1.4rem; font-weight: 700; color: var(--text-primary);">--</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">WINS / LOSSES</div>
+                            <div id="niftyWinsLosses" style="font-size: 1.4rem; font-weight: 700; color: var(--text-secondary);">-- / --</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">NET POINTS</div>
+                            <div id="niftyNetPoints" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">-- pts</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">EST. P&L (1 LOT)</div>
+                            <div id="niftyNetPnl" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">₹--</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;" title="Calmar Ratio (Session): Cumulative Return / Max Drawdown. Higher is better (>=2.0 strong, 1.0-2.0 good, <0 losing).">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">CALMAR RATIO</div>
+                            <div id="niftyCalmar" style="font-size: 1.4rem; font-weight: 700; color: var(--text-secondary);">--</div>
+                            <div id="niftyMaxDd" style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">DD: 0 pts</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">CURRENT STREAK</div>
+                            <div id="niftyStreak" style="font-size: 1.2rem; font-weight: 700; color: var(--accent-cyan);">--</div>
+                        </div>
+                    </div>
+
+                    <!-- Nifty Trades Table -->
+                    <div style="overflow-x: auto; max-height: 260px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); background: rgba(255,255,255,0.02);">
+                                    <th style="padding: 8px 10px;">Time</th>
+                                    <th style="padding: 8px 10px;">Trade Action</th>
+                                    <th style="padding: 8px 10px;">Entry</th>
+                                    <th style="padding: 8px 10px;">Target</th>
+                                    <th style="padding: 8px 10px;">Stop Loss</th>
+                                    <th style="padding: 8px 10px;">Exit / LTP</th>
+                                    <th style="padding: 8px 10px;">Points</th>
+                                    <th style="padding: 8px 10px;">P&L (?)</th>
+                                    <th style="padding: 8px 10px; text-align: center;">Status</th>
+                                    <th style="padding: 8px 10px;">Trigger Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody id="niftyTradesBody">
+                                <tr><td colspan="10" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading NIFTY trades...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= BANKNIFTY RECENT TRADES ================= -->
+                <div class="panel-card recent-trades-card" style="margin-bottom: 1.25rem;">
+                    <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <h3>BANK NIFTY - RECENT TRADES &amp; SUCCESS RATE</h3>
+                            <span class="live-badge" style="background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">LIVE v2 (1 LOT = 30 QTY)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Window:</label>
+                            <select id="bankniftyTradesHours" onchange="loadBankniftyTrades()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 0.82rem; cursor: pointer;">
+                                <option value="2">Last 2 Hours</option>
+                                <option value="4" selected>Last 4 Hours</option>
+                                <option value="6">Today (Full Session)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- BankNifty Summary Stats Bar -->
+                    <div class="trades-summary-bar" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 12px; background: rgba(0,0,0,0.25); border-radius: 8px; margin: 10px 0;">
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">WIN RATE</div>
+                            <div id="bnWinRate" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">--%</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">TRADES (W+L)</div>
+                            <div id="bnTotalTrades" style="font-size: 1.4rem; font-weight: 700; color: var(--text-primary);">--</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">WINS / LOSSES</div>
+                            <div id="bnWinsLosses" style="font-size: 1.4rem; font-weight: 700; color: var(--text-secondary);">-- / --</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">NET POINTS</div>
+                            <div id="bnNetPoints" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">-- pts</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">EST. P&L (1 LOT)</div>
+                            <div id="bnNetPnl" style="font-size: 1.4rem; font-weight: 700; color: var(--up-color);">₹--</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;" title="Calmar Ratio (Session): Cumulative Return / Max Drawdown. Higher is better (>=2.0 strong, 1.0-2.0 good, <0 losing).">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">CALMAR RATIO</div>
+                            <div id="bnCalmar" style="font-size: 1.4rem; font-weight: 700; color: var(--text-secondary);">--</div>
+                            <div id="bnMaxDd" style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">DD: 0 pts</div>
+                        </div>
+                        <div class="metric-card" style="text-align: center;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">CURRENT STREAK</div>
+                            <div id="bnStreak" style="font-size: 1.2rem; font-weight: 700; color: var(--accent-cyan);">--</div>
+                        </div>
+                    </div>
+
+                    <!-- BankNifty Trades Table -->
+                    <div style="overflow-x: auto; max-height: 260px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); background: rgba(255,255,255,0.02);">
+                                    <th style="padding: 8px 10px;">Time</th>
+                                    <th style="padding: 8px 10px;">Trade Action</th>
+                                    <th style="padding: 8px 10px;">Entry</th>
+                                    <th style="padding: 8px 10px;">Target</th>
+                                    <th style="padding: 8px 10px;">Stop Loss</th>
+                                    <th style="padding: 8px 10px;">Exit / LTP</th>
+                                    <th style="padding: 8px 10px;">Points</th>
+                                    <th style="padding: 8px 10px;">P&L (?)</th>
+                                    <th style="padding: 8px 10px; text-align: center;">Status</th>
+                                    <th style="padding: 8px 10px;">Trigger Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bankniftyTradesBody">
+                                <tr><td colspan="10" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading BANKNIFTY trades...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ================= LOW-BUDGET OPTIONS SCANNER ================= -->
+                <div class="panel-card" id="budgetOptionsCard" style="margin-bottom: 1.25rem; border: 1px solid rgba(245, 158, 11, 0.35);">
+                    <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h3>&#x1F4B0; LOW-BUDGET OPTIONS SCANNER</h3>
+                            <span id="boBadge" class="live-badge" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">BUDGET &le; &#8377;1,000 / LOT</span>
+                            <span id="boMarketBias" class="live-badge" style="background: rgba(148, 163, 184, 0.18); color: var(--text-secondary); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">SCANNING...</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem;">
+                            <label style="color: var(--text-secondary);">Index:</label>
+                            <select id="boIndex" onchange="loadBudgetOptions()" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 0.8rem;">
+                                <option value="nifty" selected>NIFTY 50 (Lot 65)</option>
+                                <option value="banknifty">BANKNIFTY (Lot 30)</option>
+                            </select>
+                            <label style="color: var(--text-secondary);">Max &#8377;:</label>
+                            <input id="boBudget" type="number" value="1000" min="100" max="100000" step="100" onchange="loadBudgetOptions()" style="width: 78px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 6px; font-size: 0.8rem;">
+                            <label style="color: var(--text-secondary);">Min Net Profit &#8377;:</label>
+                            <input id="boMinProfit" type="number" value="200" min="50" max="50000" step="50" onchange="loadBudgetOptions()" style="width: 70px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 6px; font-size: 0.8rem;">
+                            <label style="color: var(--text-secondary);">Charges &#8377;:</label>
+                            <input id="boCharges" type="number" value="55" min="0" max="500" step="5" onchange="loadBudgetOptions()" style="width: 58px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 6px; font-size: 0.8rem;">
+                            <button onclick="loadBudgetOptions()" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 6px; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Refresh</button>
+                        </div>
+                    </div>
+
+                    <!-- Live Meta Strip -->
+                    <div id="boMetaBar" style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.8rem; color: var(--text-secondary); padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: 6px; margin: 10px 0;">
+                        <span>Spot: <strong id="boSpot" style="color: var(--text-primary);">--</strong></span>
+                        <span>Expiry: <strong id="boExpiry" style="color: var(--text-primary);">--</strong></span>
+                        <span>Lot Size: <strong id="boLotSize" style="color: var(--text-primary);">--</strong></span>
+                        <span>Max Premium: <strong id="boMaxPrem" style="color: #f59e0b;">--</strong></span>
+                        <span>Breakout Up: <strong id="boBullTrig" style="color: #10b981;">--</strong></span>
+                        <span>Breakdown Dn: <strong id="boBearTrig" style="color: #ef4444;">--</strong></span>
+                        <span id="boUpdated" style="margin-left: auto; color: var(--text-muted);">Updated: --</span>
+                    </div>
+
+                    <!-- Top Breakout Picks (CE vs PE) -->
+                    <div id="boTopPicks" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px;">
+                        <div style="padding: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px;">
+                            <div style="font-size: 0.72rem; color: #10b981; font-weight: 700; margin-bottom: 4px;">TOP CALL (CE) SETUP</div>
+                            <div style="color: var(--text-muted); font-size: 0.82rem;">Scanning live Breeze chain...</div>
+                        </div>
+                        <div style="padding: 12px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px;">
+                            <div style="font-size: 0.72rem; color: #ef4444; font-weight: 700; margin-bottom: 4px;">TOP PUT (PE) SETUP</div>
+                            <div style="color: var(--text-muted); font-size: 0.82rem;">Scanning live Breeze chain...</div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                        <button id="boTabAll" onclick="setBudgetTab('all')" style="background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.45); border-radius: 5px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Both CE &amp; PE</button>
+                        <button id="boTabCE" onclick="setBudgetTab('ce')" style="background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 5px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Calls (CE) Only</button>
+                        <button id="boTabPE" onclick="setBudgetTab('pe')" style="background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 5px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Puts (PE) Only</button>
+                    </div>
+
+                    <!-- Affordable Strikes Table -->
+                    <div style="overflow-x: auto; max-height: 300px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); background: rgba(255,255,255,0.02);">
+                                    <th style="padding: 8px 9px;">Option</th>
+                                    <th style="padding: 8px 9px;">LTP</th>
+                                    <th style="padding: 8px 9px;">Cost / Lot</th>
+                                    <th style="padding: 8px 9px;">Bid / Ask</th>
+                                    <th style="padding: 8px 9px;">Target LTP (Net &#8377;+)</th>
+                                    <th style="padding: 8px 9px;">SL LTP (~18%)</th>
+                                    <th style="padding: 8px 9px;">R:R</th>
+                                    <th style="padding: 8px 9px;">Spot Move Needed</th>
+                                    <th style="padding: 8px 9px;">Delta</th>
+                                    <th style="padding: 8px 9px;">Theta / Day</th>
+                                    <th style="padding: 8px 9px;">OI / Vol</th>
+                                </tr>
+                            </thead>
+                            <tbody id="budgetOptionsBody">
+                                <tr><td colspan="11" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading live affordable options from Breeze...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="font-size: 0.73rem; color: var(--text-muted); margin-top: 8px; padding: 6px 10px; background: rgba(245, 158, 11, 0.06); border-radius: 5px;">
+                        Note: Far-OTM low-cost options decay fast (high Theta %/day). For analysis/education only &mdash; profits are not guaranteed; always confirm breakout and keep strict stop-loss.
+                    </div>
+                </div>
+
+                <!-- ================= BREEZE WALK-FORWARD BACKTEST ================= -->
+                <div class="panel-card" id="breezeBacktestCard" style="margin-bottom: 1.25rem; border: 1px solid rgba(59, 130, 246, 0.35);">
+                    <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h3 id="btTitle">BREEZE 10-YEAR BACKTEST (2016&ndash;2026)</h3>
+                            <span class="live-badge" style="background: rgba(59, 130, 246, 0.18); color: #60a5fa; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;">GAP-REALISTIC &bull; SLIPPAGE ADJUSTED</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem;">
+                            <select id="btMode" onchange="loadBreezeBacktest(false)" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 0.8rem;">
+                                <option value="10y_30m" selected>10 Years (30m &bull; ~32K bars)</option>
+                                <option value="10y_1d">10 Years (Daily &bull; ~2.5K bars)</option>
+                                <option value="30d_5m">Recent 30 Days (5m Live)</option>
+                            </select>
+                            <select id="btIndex" onchange="loadBreezeBacktest(false)" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; font-size: 0.8rem;">
+                                <option value="nifty" selected>NIFTY 50</option>
+                                <option value="banknifty">BANKNIFTY</option>
+                            </select>
+                            <button onclick="loadBreezeBacktest(true)" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 6px; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div id="btMeta" style="font-size: 0.78rem; color: var(--text-secondary); padding: 7px 10px; background: rgba(0,0,0,0.2); border-radius: 6px; margin: 10px 0;">
+                        Loading real Breeze 10-year historical backtest...
+                    </div>
+
+                    <!-- Strategy Comparison Grid -->
+                    <div style="overflow-x: auto; margin-bottom: 12px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+                            <thead id="btCompareHead">
+                                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-secondary); background: rgba(255,255,255,0.02);">
+                                    <th style="padding: 8px 10px;">Strategy</th>
+                                    <th style="padding: 8px 10px;">Trades</th>
+                                    <th style="padding: 8px 10px;">Win Rate</th>
+                                    <th style="padding: 8px 10px;">10Y Return</th>
+                                    <th style="padding: 8px 10px;">CAGR</th>
+                                    <th style="padding: 8px 10px;">Profit Factor</th>
+                                    <th style="padding: 8px 10px;">Max DD</th>
+                                    <th style="padding: 8px 10px;">Calmar</th>
+                                    <th style="padding: 8px 10px;">OOS 3Y (2024&ndash;26)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="btCompareBody">
+                                <tr><td colspan="9" style="text-align: center; padding: 16px; color: var(--text-muted);">Loading 10-year Breeze backtest...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Year-by-Year OR Loss Area Root Causes -->
+                    <div id="btBottomTitle" style="font-size: 0.76rem; color: var(--text-secondary); font-weight: 700; margin-bottom: 6px;">YEAR-BY-YEAR BREAKDOWN (2017&ndash;2026)</div>
+                    <div id="btLossAreas" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;"></div>
+                </div>
+
+                <!-- Stock Picks Section -->
+                <div class="stock-picks-container">
+                    <!-- Short-Term Picks -->
+                    <div class="panel-card stock-picks-card">
+                        <div class="panel-head">
+                            <h3>🚀 SHORT-TERM PICKS (15 Min)</h3>
+                            <span class="picks-badge" id="shortTermCount">0 Stocks</span>
+                        </div>
+                        <div class="picks-description">Top stocks for quick intraday trades based on momentum & RSI</div>
+                        <div class="stock-picks-list" id="shortTermPicks">
+                            <div class="loading-picks">Analyzing 50+ stocks...</div>
+                        </div>
+                    </div>
+
+                    <!-- Long-Term Picks -->
+                    <div class="panel-card stock-picks-card">
+                        <div class="panel-head">
+                            <h3>💎 INVESTMENT PICKS</h3>
+                            <span class="picks-badge" id="longTermCount">0 Stocks</span>
+                        </div>
+                        <div class="picks-description">Top stocks for investment based on trend & technical strength</div>
+                        <div class="stock-picks-list" id="longTermPicks">
+                            <div class="loading-picks">Analyzing 50+ stocks...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Movers from MoneyControl -->
+                <div class="market-movers-section">
+                    <div class="panel-card movers-card">
+                        <div class="panel-head">
+                            <h3>📈 TOP GAINERS</h3>
+                            <span class="source-badge">MoneyControl</span>
+                        </div>
+                        <div class="movers-list" id="topGainers">
+                            <div class="loading-picks">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="panel-card movers-card">
+                        <div class="panel-head">
+                            <h3>📉 TOP LOSERS</h3>
+                            <span class="source-badge">MoneyControl</span>
+                        </div>
+                        <div class="movers-list" id="topLosers">
+                            <div class="loading-picks">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strategy Tabs -->
+                <div class="strategy-tabs-container">
+                    <div class="strategy-tabs" id="strategyTabs">
+                        <button class="strat-tab active" data-category="all" onclick="filterStrategies('all')">All
+                            Strategies</button>
+                        <button class="strat-tab" data-category="momentum" onclick="filterStrategies('momentum')">📊
+                            Momentum</button>
+                        <button class="strat-tab" data-category="trend" onclick="filterStrategies('trend')">📈
+                            Trend</button>
+                        <button class="strat-tab" data-category="volatility" onclick="filterStrategies('volatility')">🌊
+                            Volatility</button>
+                        <button class="strat-tab" data-category="volume" onclick="filterStrategies('volume')">📦
+                            Volume</button>
+                        <button class="strat-tab" data-category="sentiment" onclick="filterStrategies('sentiment')">💭
+                            Sentiment</button>
+                    </div>
+                    <div class="strategies-grid" id="strategiesGrid">
+                        <!-- Strategies will be populated here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL -->
+            <aside class="right-panel">
+                <!-- Option Chain -->
+                <div class="panel-card option-chain">
+                    <div class="panel-head">
+                        <h3>📋 OPTION CHAIN</h3>
+                        <span class="expiry-date" id="expiryDisplay">EXPIRY: --</span>
+                    </div>
+                    <div class="oc-table-header">
+                        <div class="col-oi">CE OI</div>
+                        <div class="col-strike">STRIKE</div>
+                        <div class="col-oi">PE OI</div>
+                    </div>
+                    <div class="oc-scroll-container">
+                        <div class="option-chain-list" id="optionChainBody">
+                            <div class="oc-row">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ML Model Stats -->
+                <div class="panel-card ml-stats">
+                    <div class="panel-head">
+                        <h3>🧠 ML MODEL</h3>
+                        <button class="train-btn" onclick="trainModel()">Retrain</button>
+                    </div>
+                    <div id="mlStats">
+                        <div class="ml-stat-row">
+                            <span>Status:</span>
+                            <span class="ml-status" id="mlStatus">Initializing...</span>
+                        </div>
+                        <div class="ml-stat-row">
+                            <span>RF Prediction:</span>
+                            <span id="rfPrediction">--</span>
+                        </div>
+                        <div class="ml-stat-row">
+                            <span>GB Prediction:</span>
+                            <span id="gbPrediction">--</span>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="top-features" id="topFeatures">
+                        <h4>Top Features</h4>
+                        <div id="featuresList"></div>
+                    </div>
+                </div>
+
+                <!-- Accuracy Tracker -->
+                <div class="panel-card accuracy-stats">
+                    <div class="panel-head">
+                        <h3>🎯 ACCURACY TRACKER</h3>
+                    </div>
+                    <div class="accuracy-grid" style="padding: 10px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="color: var(--text-secondary);">Win Rate:</span>
+                            <span id="accWinRate" style="font-weight: bold; color: var(--up-color);">--%</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="color: var(--text-secondary);">Validated:</span>
+                            <span id="accValidated" style="font-weight: bold;">--</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="color: var(--text-secondary);">Wins / Losses:</span>
+                            <span id="accWinsLosses" style="font-weight: bold;">-- / --</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Sentiment -->
+                <div class="panel-card sentiment-box">
+                    <div class="panel-head">
+                        <h3>📊 SENTIMENT</h3>
+                    </div>
+                    <div class="sentiment-grid" id="sentimentGrid">
+                        <div class="sent-item">
+                            <span class="sent-label">VIX</span>
+                            <span class="sent-value" id="vixValue">--</span>
+                        </div>
+                        <div class="sent-item">
+                            <span class="sent-label">PCR</span>
+                            <span class="sent-value" id="pcrValue">--</span>
+                        </div>
+                        <div class="sent-item">
+                            <span class="sent-label">FII Net</span>
+                            <span class="sent-value" id="fiiValue">--</span>
+                        </div>
+                        <div class="sent-item">
+                            <span class="sent-label">DII Net</span>
+                            <span class="sent-value" id="diiValue">--</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>© 2024 Nifty Predictor Pro | Python ML-Powered Trading Dashboard</p>
+            <p class="disclaimer">⚠️ Trading involves risk. This tool is for educational purposes only.</p>
+        </footer>
+    </div>
+
+    <!-- Strategy Detail Modal -->
+    <div class="modal" id="strategyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Strategy Details</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="strategy-detail">
+                    <div class="detail-row">
+                        <span class="label">Signal:</span>
+                        <span class="value" id="modalSignal">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Strength:</span>
+                        <span class="value" id="modalStrength">--</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Reason:</span>
+                        <span class="value" id="modalReason">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Trade Detail Modal -->
+    <div id="tradeDetailModal" style="display:none; position:fixed; z-index:99999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+        <div style="background:#131722; border:1px solid #2a2e39; border-radius:12px; width:92%; max-width:620px; box-shadow:0 20px 40px rgba(0,0,0,0.6); overflow:hidden; animation:modalIn 0.2s ease;">
+            <!-- Modal Header -->
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid #2a2e39; background:rgba(255,255,255,0.02);">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span id="mdlActionBadge" style="font-size:0.95rem; font-weight:700; padding:4px 10px; border-radius:6px; background:#10b981; color:#fff;">BUY</span>
+                    <h3 id="mdlTitle" style="margin:0; font-size:1.15rem; color:#fff; font-weight:700;">Trade Details</h3>
+                </div>
+                <button onclick="closeTradeModal()" style="background:none; border:none; color:#888; font-size:1.5rem; cursor:pointer; line-height:1; padding:0 4px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#888'">&times;</button>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div id="mdlBody" style="padding:20px; max-height:80vh; overflow-y:auto; font-size:0.88rem; color:#d1d4dc;">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Modal Footer -->
+            <div style="padding:12px 20px; border-top:1px solid #2a2e39; text-align:right; background:rgba(255,255,255,0.01);">
+                <button onclick="closeTradeModal()" style="background:#2a2e39; color:#fff; border:none; padding:7px 18px; border-radius:6px; cursor:pointer; font-weight:600; font-size:0.85rem;" onmouseover="this.style.background='#363a45'" onmouseout="this.style.background='#2a2e39'">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=20261223_10ybt"></script>
+</body>
+
+</html>
